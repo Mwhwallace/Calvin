@@ -1,0 +1,436 @@
+---
+title: "CalvinBall League Analysis"
+subtitle: "A Statistical Deep Dive into Organized Chaos"
+author: "Posit Analytics Team"
+date: today
+format:
+  html:
+    theme: _brand.yml
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    code-summary: "Show code"
+    fig-width: 10
+    fig-height: 6
+    warning: false
+    message: false
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.align = 'center'
+)
+```
+
+::: {.callout-note icon="🎲"}
+## Remember Calvin's Golden Rule
+
+"The only permanent rule in CalvinBall is that you can't play it the same way twice!"
+
+This analysis explores three glorious seasons of the CalvinBall League, where chaos reigns supreme and statistics go to die... or do they?
+:::
+
+# Introduction
+
+Welcome to the CalvinBall League - where wickets can be negative, time-reversal zones are a valid strategy, and victory songs are judged with ruthless precision. This report analyzes three seasons of this beautiful madness.
+
+::: {.callout-warning icon="⚠️"}
+## SYNTHETIC DATA DISCLAIMER
+
+All data in this analysis is **completely synthetic and AI-generated** for demonstration purposes. This is a playful homage to Bill Watterson's *Calvin and Hobbes* comic strip, created to showcase Posit's analytical capabilities. No actual sports data was harmed in the making of this report.
+:::
+
+```{r load-libraries}
+# Load required packages
+library(dplyr)
+library(ggplot2)
+library(readr)
+library(tidyr)
+library(forcats)
+
+# Set theme for all plots
+theme_set(theme_minimal(base_size = 14) +
+          theme(
+            plot.title = element_text(face = "bold", color = "#FF6B35", size = 18),
+            plot.subtitle = element_text(color = "#004E89"),
+            panel.grid.minor = element_blank()
+          ))
+```
+
+```{r load-data}
+# Load CalvinBall data
+players <- read_csv("data/players.csv", show_col_types = FALSE)
+teams <- read_csv("data/teams.csv", show_col_types = FALSE)
+games <- read_csv("data/games.csv", show_col_types = FALSE)
+player_stats <- read_csv("data/player_stats.csv", show_col_types = FALSE)
+
+# Quick peek at the chaos
+cat("📊 Dataset Overview:\n")
+cat("  • Players:", nrow(players), "\n")
+cat("  • Teams:", nrow(teams), "\n")
+cat("  • Games:", nrow(games), "\n")
+cat("  • Player Stats:", nrow(player_stats), "\n")
+```
+
+# The Magnificent Chaos of Scoring
+
+One of the beautiful aspects of CalvinBall is the absolute anarchy of its scoring system. Let's explore just how chaotic things get.
+
+## Score Distribution
+
+```{r score-distribution}
+# Combine home and away scores
+all_scores <- c(games$score_home, games$score_away)
+
+# Create histogram
+ggplot(data.frame(score = all_scores), aes(x = score)) +
+  geom_histogram(bins = 50, fill = "#FF6B35", alpha = 0.7, color = "#004E89") +
+  labs(
+    title = "CalvinBall Score Distribution",
+    subtitle = "Notice anything... unusual?",
+    x = "Score",
+    y = "Frequency"
+  ) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "#C73E1D", linewidth = 1) +
+  annotate("text", x = 0, y = Inf, label = "The Zero Line of Sanity",
+           vjust = 2, hjust = -0.1, color = "#C73E1D", size = 4)
+```
+
+### Key Observations:
+
+```{r score-stats}
+score_summary <- data.frame(
+  Metric = c("Minimum Score", "Maximum Score", "Median Score",
+             "Negative Scores", "Scores > 1000", "Ties"),
+  Value = c(
+    min(all_scores),
+    max(all_scores),
+    median(all_scores),
+    sum(all_scores < 0),
+    sum(all_scores > 1000),
+    sum(is.na(games$winner))
+  )
+)
+
+knitr::kable(score_summary,
+             caption = "CalvinBall: Where Statistics Fear to Tread")
+```
+
+Yes, you read that correctly. **Negative scores are possible.** This typically happens when a team declares a "reverse-points zone" mid-game, which is apparently legal in CalvinBall (because everything is legal until someone makes up a new rule).
+
+## The Eight Sacred Scoring Systems
+
+CalvinBall employs eight different scoring systems, chosen randomly each game. Because consistency is boring.
+
+```{r scoring-systems}
+# Count games by scoring type
+scoring_counts <- games |>
+  count(scoring_type, name = "games") |>
+  arrange(desc(games)) |>
+  mutate(scoring_type = fct_reorder(scoring_type, games))
+
+ggplot(scoring_counts, aes(x = games, y = scoring_type, fill = scoring_type)) +
+  geom_col(show.legend = FALSE) +
+  scale_fill_manual(values = c("#FF6B35", "#004E89", "#1BB55C", "#FFD23F",
+                                "#E07A5F", "#C73E1D", "#F7F9FC", "#2C3E50")) +
+  labs(
+    title = "Games by Scoring System",
+    subtitle = "Democracy in chaos - all systems get their turn",
+    x = "Number of Games",
+    y = "Scoring Type"
+  ) +
+  theme(axis.text.y = element_text(size = 11))
+```
+
+# Team Performance (Or Lack Thereof)
+
+Let's see if any teams have managed to impose order on this chaos.
+
+## Win-Loss Records
+
+```{r team-records}
+# Calculate team records
+team_wins <- games |>
+  filter(!is.na(winner)) |>
+  count(winner, name = "wins") |>
+  rename(team_id = winner)
+
+team_losses <- games |>
+  filter(!is.na(winner)) |>
+  pivot_longer(cols = c(team_home, team_away), values_to = "team_id") |>
+  filter(team_id != winner) |>
+  count(team_id, name = "losses")
+
+team_records <- teams |>
+  left_join(team_wins, by = "team_id") |>
+  left_join(team_losses, by = "team_id") |>
+  mutate(
+    wins = replace_na(wins, 0),
+    losses = replace_na(losses, 0),
+    win_pct = wins / (wins + losses)
+  ) |>
+  arrange(desc(win_pct))
+
+knitr::kable(team_records,
+             digits = 3,
+             caption = "Team Records: Surprisingly Balanced Chaos")
+```
+
+## Scoring Prowess
+
+```{r team-scoring}
+# Calculate average points scored and allowed
+team_offense <- games |>
+  group_by(team_home) |>
+  summarise(avg_scored = mean(score_home)) |>
+  rename(team_id = team_home)
+
+team_defense <- games |>
+  group_by(team_home) |>
+  summarise(avg_allowed = mean(score_away)) |>
+  rename(team_id = team_home)
+
+team_scoring <- team_offense |>
+  left_join(team_defense, by = "team_id") |>
+  left_join(teams, by = "team_id")
+
+ggplot(team_scoring, aes(x = avg_allowed, y = avg_scored)) +
+  geom_point(size = 8, color = "#FF6B35", alpha = 0.6) +
+  geom_text(aes(label = team_name), vjust = 2.5, size = 3.5) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "#004E89") +
+  labs(
+    title = "Team Offense vs Defense",
+    subtitle = "Good offense? Good defense? Why not both?",
+    x = "Average Points Allowed (Home Games)",
+    y = "Average Points Scored (Home Games)"
+  )
+```
+
+# Player Madness: The Individual Chaos Merchants
+
+Let's examine the players who have mastered the art of CalvinBall.
+
+## The Style Points Elite
+
+In CalvinBall, **style matters**. A lot. Here are the players with the highest average style points:
+
+```{r style-leaders}
+style_leaders <- player_stats |>
+  group_by(player_id) |>
+  summarise(
+    avg_style = mean(style_points),
+    games_played = n()
+  ) |>
+  left_join(players, by = "player_id") |>
+  arrange(desc(avg_style)) |>
+  head(10) |>
+  select(player_name, team_id, avg_style, games_played)
+
+knitr::kable(style_leaders,
+             digits = 2,
+             col.names = c("Player", "Team", "Avg Style Points", "Games"),
+             caption = "Top 10 Players by Style Points: The Artists of Chaos")
+```
+
+## The Opposite Touchdown Paradox
+
+"Opposite touchdowns" can be negative. This is normal in CalvinBall. Let's see who's good at them (or bad at them... it's hard to tell):
+
+```{r opposite-touchdowns}
+# Top opposite touchdown scorers
+opp_td_leaders <- player_stats |>
+  group_by(player_id) |>
+  summarise(
+    avg_opp_td = mean(opposite_touchdowns),
+    total_opp_td = sum(opposite_touchdowns),
+    games = n()
+  ) |>
+  left_join(players, by = "player_id") |>
+  arrange(desc(avg_opp_td)) |>
+  head(10)
+
+ggplot(opp_td_leaders, aes(x = avg_opp_td, y = reorder(player_name, avg_opp_td))) +
+  geom_col(fill = "#1BB55C", alpha = 0.8) +
+  labs(
+    title = "Top 10 Opposite Touchdown Leaders",
+    subtitle = "Remember: These can be negative!",
+    x = "Average Opposite Touchdowns per Game",
+    y = "Player"
+  ) +
+  theme(axis.text.y = element_text(size = 10))
+```
+
+## The Wickets-Mask-Flags Trinity
+
+Three of CalvinBall's most confusing metrics: wickets scored, mask points, and flag captures. Let's see how they relate:
+
+```{r trinity-analysis}
+# Calculate player averages for the trinity
+trinity_stats <- player_stats |>
+  group_by(player_id) |>
+  summarise(
+    wickets = mean(wickets_scored),
+    mask_pts = mean(mask_points),
+    flags = mean(flag_captures)
+  ) |>
+  left_join(players, by = "player_id")
+
+# Create a correlation plot (spoiler: there probably isn't much correlation)
+ggplot(trinity_stats, aes(x = wickets, y = mask_pts, size = flags)) +
+  geom_point(alpha = 0.5, color = "#FF6B35") +
+  labs(
+    title = "The Wickets-Mask-Flags Trinity",
+    subtitle = "Searching for patterns in the chaos",
+    x = "Average Wickets Scored",
+    y = "Average Mask Points",
+    size = "Avg Flag Captures"
+  ) +
+  theme(legend.position = "bottom")
+```
+
+# Temporal Chaos: Does CalvinBall Change Over Time?
+
+Let's see if the chaos evolves across seasons.
+
+## Seasonal Trends
+
+```{r seasonal-trends}
+season_summary <- games |>
+  group_by(season) |>
+  summarise(
+    avg_score = mean(c(score_home, score_away)),
+    negative_games = sum(score_home < 0 | score_away < 0),
+    extreme_games = sum(score_home > 1000 | score_away > 1000),
+    total_games = n()
+  )
+
+knitr::kable(season_summary,
+             digits = 1,
+             col.names = c("Season", "Avg Score", "Negative Score Games",
+                          "Extreme Score Games", "Total Games"),
+             caption = "Seasonal Evolution: Is the Chaos Consistent?")
+```
+
+```{r season-distribution}
+# Distribution of scores by season
+games_long <- games |>
+  pivot_longer(cols = c(score_home, score_away),
+               names_to = "location",
+               values_to = "score")
+
+ggplot(games_long, aes(x = factor(season), y = score, fill = factor(season))) +
+  geom_violin(alpha = 0.6, show.legend = FALSE) +
+  geom_boxplot(width = 0.2, alpha = 0.8, show.legend = FALSE) +
+  scale_fill_manual(values = c("#FF6B35", "#004E89", "#1BB55C")) +
+  labs(
+    title = "Score Distribution by Season",
+    subtitle = "The chaos remains refreshingly unpredictable",
+    x = "Season",
+    y = "Score"
+  ) +
+  coord_cartesian(ylim = c(-200, 2000))
+```
+
+# The Song Quality Enigma
+
+One of the most mysterious CalvinBall statistics is the "song quality score" - apparently, victory songs are judged with surprising rigor.
+
+```{r song-quality}
+# Song quality distribution
+song_stats <- player_stats |>
+  mutate(song_category = cut(song_quality_score,
+                              breaks = c(0, 3, 6, 10),
+                              labels = c("Tone Deaf", "Passable", "Virtuoso"),
+                              include.lowest = TRUE))
+
+ggplot(song_stats, aes(x = song_quality_score)) +
+  geom_histogram(bins = 30, fill = "#FFD23F", color = "#004E89", alpha = 0.8) +
+  geom_vline(xintercept = c(3, 6), linetype = "dashed", color = "#C73E1D") +
+  annotate("text", x = 1.5, y = Inf, label = "Tone Deaf", vjust = 2, color = "#C73E1D") +
+  annotate("text", x = 4.5, y = Inf, label = "Passable", vjust = 2, color = "#C73E1D") +
+  annotate("text", x = 8, y = Inf, label = "Virtuoso", vjust = 2, color = "#C73E1D") +
+  labs(
+    title = "Victory Song Quality Distribution",
+    subtitle = "You shall be judged!",
+    x = "Song Quality Score (0-10)",
+    y = "Frequency"
+  )
+```
+
+```{r song-vs-win}
+# Do better songs correlate with team success?
+song_by_team <- player_stats |>
+  left_join(players, by = "player_id") |>
+  group_by(team_id) |>
+  summarise(avg_song_quality = mean(song_quality_score)) |>
+  left_join(team_records, by = "team_id")
+
+ggplot(song_by_team, aes(x = avg_song_quality, y = win_pct)) +
+  geom_point(size = 6, color = "#FF6B35", alpha = 0.7) +
+  geom_smooth(method = "lm", se = TRUE, color = "#004E89", fill = "#004E89", alpha = 0.2) +
+  geom_text(aes(label = team_name), vjust = -1.5, size = 3) +
+  labs(
+    title = "Song Quality vs Win Percentage",
+    subtitle = "Can you sing your way to victory?",
+    x = "Average Song Quality Score",
+    y = "Win Percentage"
+  ) +
+  scale_y_continuous(labels = scales::percent_format())
+```
+
+# Key Findings & Insights
+
+After extensive analysis of three seasons of CalvinBall League action, we can confidently conclude:
+
+::: {.callout-tip icon="🎯"}
+## Major Discoveries
+
+1. **Scores are Beautifully Chaotic**: From -150 to over 2000 points, CalvinBall scoring defies conventional sports statistics
+
+2. **Competitive Balance Exists**: Despite the chaos, no team dominates completely - the randomness creates parity
+
+3. **Style Matters**: Players with high style points tend to be memorable, even if their wickets and opposite touchdowns are mediocre
+
+4. **Song Quality is Mysterious**: There may be a slight correlation between team song quality and success, but it's likely spurious (or is it?)
+
+5. **The Chaos is Consistent**: Across all three seasons, the level of unpredictability remains remarkably stable
+
+6. **Every Scoring System Gets Used**: The eight different scoring types appear roughly equally, maintaining game-to-game variety
+:::
+
+# Conclusion
+
+CalvinBall represents the ultimate rejection of sports analytics orthodoxy. Yet, even in chaos, patterns emerge. Teams find balance. Players develop specialties. And somehow, through all the absurdity, competitive games happen.
+
+This analysis demonstrates that Posit's analytical tools can handle **any** dataset - even one where the rules change constantly and negative scores are considered normal.
+
+::: {.callout-note icon="🎲"}
+## Final Wisdom
+
+As Calvin once said: "The score is Q to 12!"
+
+And really, what more is there to say?
+:::
+
+---
+
+## Technical Notes
+
+This analysis was created using:
+
+- **R** for data analysis
+- **Quarto** for reproducible reporting
+- **{calvinball}** package for data generation
+- **{dplyr}**, **{ggplot2}**, **{tidyr}** for data wrangling and visualization
+- **Posit Workbench** for development
+- And a healthy appreciation for Bill Watterson's genius
+
+**Remember**: All data is synthetic and AI-generated for demonstration purposes.
+
+---
+
+*Analysis prepared by the Posit Analytics Team*
+*"Making sense of chaos since [CURRENT_YEAR]"*

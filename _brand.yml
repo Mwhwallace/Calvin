@@ -1,0 +1,34 @@
+meta:
+  name: "CalvinBall Analytics"
+
+color:
+  palette:
+    primary: "#FF6B35"      # Bright energetic orange (like Calvin's hair)
+    secondary: "#004E89"    # Deep blue (like the sky in C&H strips)
+    success: "#1BB55C"      # Vibrant green (like summer grass)
+    info: "#FFD23F"         # Sunny yellow
+    warning: "#E07A5F"      # Warm orange-red
+    danger: "#C73E1D"       # Bold red
+    light: "#F7F9FC"        # Light gray-blue
+    dark: "#2C3E50"         # Dark blue-gray
+  foreground: "#2C3E50"
+  background: "#FFFFFF"
+
+typography:
+  base:
+    family: "Trebuchet MS, Arial, sans-serif"
+    size: "1rem"
+    line-height: 1.6
+  headings:
+    family: "Comic Sans MS, Marker Felt, fantasy"
+    weight: 700
+    color: "#FF6B35"
+  monospace:
+    family: "Courier New, monospace"
+    size: "0.875rem"
+
+logo:
+  text: "🎲 CalvinBall League"
+  alt: "CalvinBall League Analytics"
+
+theme: "CalvinBall"
